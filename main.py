@@ -24,12 +24,10 @@ def main():
                 f.write("\n")
         except Exception:
             pass
-        try:
-            # Attempt to show a message box if Qt is available
-            from PyQt6.QtWidgets import QMessageBox
-            QMessageBox.critical(None, "passgen - Error", f"An error occurred starting the app.\n\nDetails were written to logs\\passgen_error.log.\n\n{exc}")
-        except Exception:
-            pass
+        # Don't use QMessageBox here: Qt can crash if no app is running (e.g. on macOS 26)
+        err_log = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "passgen_error.log")
+        print(f"passgen error: {exc}", file=sys.stderr)
+        print(f"Details written to: {err_log}", file=sys.stderr)
         raise
 
 
