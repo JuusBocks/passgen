@@ -19,5 +19,4 @@ class PasswordPolicy:
     exclude_digits: bool = False
     exclude_uppercase: bool = False
     exclude_lowercase: bool = False
-
-
+    exclude_special: bool = False

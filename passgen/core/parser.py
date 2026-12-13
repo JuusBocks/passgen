@@ -27,7 +27,7 @@ class PolicyParser:
         m = re.search(r'exactly\s+(\w+)\s*(?:characters?|chars?)', lower)
         if m:
             length_val = self._parse_number(m.group(1))
-            if length_val:
+            if length_val is not None:
                 policy.min_length = length_val
                 policy.max_length = length_val
 
@@ -35,23 +35,23 @@ class PolicyParser:
         if policy.min_length is None or policy.max_length is None:
             m = re.search(r'between\s+(\w+)\s+(?:and|to|-|–)\s+(\w+)', lower)
             if not m:
-                m = re.search(r'(\d+)\s*[-–to]+\s*(\d+)\s*(?:characters|chars)?', lower)
+                m = re.search(r'(\d+)\s*(?:-|–|to)\s*(\d+)\s*(?:characters|chars)?', lower)
             if m:
                 a = self._parse_number(m.group(1))
                 b = self._parse_number(m.group(2))
-                if a and b:
+                if a is not None and b is not None:
                     policy.min_length, policy.max_length = min(a, b), max(a, b)
 
         # Explicit min/max
-        m = re.search(r'(?:at\s+least|min(?:imum)?)\s+(\w+)', lower)
+        m = re.search(r'\b(?:at\s+least|min(?:imum)?)\s+(\w+)\b(?!\s+(?:upper|lower|capital|digit|number|symbol|special))', lower)
         if m:
             value = self._parse_number(m.group(1))
-            if value:
+            if value is not None:
                 policy.min_length = max(policy.min_length or 0, value) if policy.min_length else value
         m = re.search(r'(?:no\s+more\s+than|max(?:imum)?|up\s+to|not\s+exceed)\s+(\w+)', lower)
         if m:
             value = self._parse_number(m.group(1))
-            if value:
+            if value is not None:
                 policy.max_length = min(policy.max_length or 10**9, value) if policy.max_length else value
 
         # Single "N characters" if nothing else set
@@ -59,7 +59,7 @@ class PolicyParser:
             m = re.search(r'(\w+)\s*(?:characters?|chars?)', lower)
             if m:
                 value = self._parse_number(m.group(1))
-                if value:
+                if value is not None:
                     policy.min_length = value
 
         # Exclusion of entire character classes (Priority Level 1)
@@ -77,7 +77,12 @@ class PolicyParser:
             policy.require_lowercase = True
         if re.search(r'\bnumber|\bdigit|numeric', lower) and not policy.exclude_digits:
             policy.require_digit = True
-        if re.search(r'special|symbol|non-?alphanumeric|punctuation', lower):
+        if re.search(
+            r"\b(?:no|exclude|cannot contain|do not use|must not contain)\s+"
+            r"(?:special(?: characters?)?|symbols?|punctuation)\b", lower,
+        ):
+            policy.exclude_special = True
+        elif re.search(r'special|symbol|non-?alphanumeric|punctuation', lower):
             policy.require_special = True
 
         # No spaces
@@ -92,7 +97,10 @@ class PolicyParser:
         # Pattern 1: "allowed/allowable symbols are/: X"
         m = re.search(r'(?:allowed|allowable|only)\s+(?:special\s+characters?|symbols?)\s*(?:are|is|:)\s*([^\n\r.;]+)', original_text, flags=re.IGNORECASE)
         if m:
-            extracted = self._extract_characters_from_segment(m.group(1))
+            extracted = [
+                ch for ch in self._extract_characters_from_segment(m.group(1))
+                if not ch.isalnum() and not ch.isspace()
+            ]
             if extracted:
                 policy.allowed_special = "".join(extracted)
 
@@ -226,8 +234,10 @@ class PolicyParser:
             tok = tok.strip()
             if not tok:
                 continue
-            if len(tok) == 1 and not tok.isalnum():
-                chars.append(tok)
+            if len(tok) > 1 and tok[0] in "([{'\"`" and tok[-1] in ")]}'\"`":
+                continue
+            if all(not c.isalnum() for c in tok):
+                chars.extend(tok)
                 continue
             lower_tok = tok.lower()
             if lower_tok in self.named_char_to_char:

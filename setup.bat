@@ -1,4 +1,6 @@
 @echo off
+setlocal
+cd /d "%~dp0" || exit /b 1
 REM Complete setup for passgen - Run this once
 echo ========================================
 echo passgen - Password Generator Setup
@@ -8,13 +10,13 @@ echo.
 REM Check if .venv exists
 if not exist ".venv" (
     echo Creating virtual environment...
-    python -m venv .venv
+    python -m venv .venv || exit /b 1
 )
 
 echo.
 echo Installing dependencies...
-".\.venv\Scripts\python.exe" -m pip install --upgrade pip -q
-".\.venv\Scripts\python.exe" -m pip install --upgrade -r requirements.txt -q
+".\.venv\Scripts\python.exe" -m pip install --upgrade pip -q || exit /b 1
+".\.venv\Scripts\python.exe" -m pip install --upgrade -r requirements.txt -q || exit /b 1
 
 echo.
 echo Creating Start Menu shortcut...
@@ -29,6 +31,6 @@ echo You can now:
 echo 1. Search for "passgen" in Windows Start Menu
 echo 2. Or run: run.bat
 echo.
-echo For more info, see QUICK_START.md or README.md
+echo For more info, see README.md
 echo.
 pause

@@ -1,181 +1,75 @@
-# 🔐 Password Generator
+# Passgen
 
-A secure desktop password generator with an intuitive GUI. Generate cryptographically strong passwords that meet any website's requirements.
+A local desktop password generator built with Python and PyQt6. Choose the
+character types yourself or describe the site's rules in plain English.
+Results stay masked until you choose **Show**.
 
-![Python](https://img.shields.io/badge/python-3.8+-blue.svg)
-![PyQt6](https://img.shields.io/badge/PyQt6-GUI-green.svg)
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
+| Quick generate | Custom instructions |
+| :--- | :--- |
+| ![Length set to 16 with all four character types selected](docs/images/quick.png) | ![An 18-character alphanumeric rule and a masked demonstration result](docs/images/instructions.png) |
+| Set a length from 8 to 128. Every checked category appears at least once. | Paste the rules, not an existing password. Verify that the result fits the site. |
 
-## ✨ Features
+## Run it
 
-- **🎯 Two Generation Modes**
-  - **Quick Generate**: Customize length and character types (uppercase, lowercase, numbers, special characters)
-  - **Smart Parser**: Paste website password requirements and automatically generate matching passwords
+Use Python 3.10+ and a desktop session. Clone
+[`JuusBocks/passgen`](https://github.com/JuusBocks/passgen) and open the repository root.
 
-- **🔒 Cryptographically Secure**: Uses Python's `secrets` module for secure random generation
-- **📋 One-Click Copy**: Instantly copy passwords to clipboard
-- **🖥️ Native Windows Integration**: Add to Start Menu for quick access
-- **⚡ Offline**: No internet required, runs entirely on your machine
+**macOS or Linux**
 
-## 🚀 Quick Start
-
-### Installation
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/yourusername/passwordGen.git
-   cd passwordGen
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Run the application**:
-   ```bash
-   python main.py
-   ```
-
-### Windows Start Menu Setup (Optional)
-
-For quick access from Windows Start Menu:
-```bash
-# Run as administrator
-create_shortcut.bat
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+./run.sh
 ```
 
-Then search for "passgen" in your Start Menu!
+**Windows PowerShell**
 
-## 📖 Usage
-
-### Mode 1: Quick Generate
-
-Perfect for creating strong passwords quickly:
-
-1. Select **"Generate Password"** (default mode)
-2. Set your desired length (8-128 characters)
-3. Choose character types:
-   - ✅ Uppercase (A-Z)
-   - ✅ Lowercase (a-z)
-   - ✅ Numbers (0-9)
-   - ✅ Special characters (!@#$%^&*)
-4. Click **"Generate Password"**
-5. Click **"Copy to Clipboard"**
-
-**Example output**: `K9#mP2@xL4$nQ7&B`
-
-### Mode 2: Smart Requirements Parser
-
-When websites have specific password requirements:
-
-1. Select **"Custom Instructions"**
-2. Copy and paste the website's requirements:
-   ```
-   Example: "Password must contain uppercase, lowercase, 
-   numbers, and special characters. Minimum 12 characters."
-   ```
-3. Click **"Generate from Instructions"**
-4. The app analyzes the requirements and generates a compliant password
-5. Click **"Copy to Clipboard"**
-
-**Example output**: `Secure#Pass123`
-
-## 🏗️ Project Structure
-
-```
-passwordGen/
-├── main.py                 # Application entry point
-├── requirements.txt        # Python dependencies
-├── run.bat                 # Windows launcher script
-├── setup.bat               # Automated setup script
-├── create_shortcut.bat     # Start Menu shortcut creator
-└── passgen/
-    ├── __init__.py
-    ├── constants.py        # Configuration constants
-    ├── core/
-    │   ├── generator.py    # Password generation logic
-    │   ├── parser.py       # Requirements parsing
-    │   └── policy.py       # Password policy definitions
-    └── ui/
-        └── main_window.py  # GUI implementation
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m passgen
 ```
 
-## 🛠️ Requirements
+After setup, `run.bat` launches the Windows app and `run_debug.bat` keeps a
+console open for troubleshooting.
 
-- **Python**: 3.8 or higher
-- **PyQt6**: Modern GUI framework
-- **pyperclip**: Clipboard integration
+## How the rules work
 
-## 🔧 Development
+The parser recognizes common English phrases locally. It doesn't send text
+to an AI service. Try these examples:
 
-### Running in Development Mode
+| Input | Result |
+| --- | --- |
+| `Exactly 18 characters. Uppercase, lowercase and numbers. No symbols.` | An 18-character result with all three named categories |
+| `Between 12 and 20 characters. No symbols.` | Uses the top of the range, with letters and digits |
+| `Minimum 16 characters. Uppercase, lowercase, digits. Allowed symbols: !@#` | Symbols are limited to the three listed |
 
-```bash
-# With debug output
-run_debug.bat
+When you name required categories, the generator uses only those categories.
+Otherwise it uses every category that isn't excluded. Without an explicit
+range, it starts at 16 characters and adjusts for length constraints.
+Rules such as password history, repeated patterns or multiple characters per
+category are not enforced. A site's own validator is the final check.
 
-# Or directly with Python
-python main.py
+## Privacy and verification
+
+- The [generator](passgen/core/generator.py) uses Python's `secrets` module.
+  It doesn't maintain a password history. Changing modes or settings clears the displayed result.
+- **Copy to clipboard** places the result on the operating system clipboard.
+  Clipboard managers and device sync may retain it. Passgen does not clear the clipboard.
+- See [empty selection feedback](docs/images/validation.png) and
+  [simulated copy feedback](docs/images/copy.png). The captures use the real
+  Qt widgets offscreen with a masked placeholder and a mock clipboard.
+
+Run the following with the virtual environment active:
+
+```sh
+python -m unittest discover -s tests -v
+python -m tools.capture_ui
 ```
 
-### Building from Source
+Tests cover all 16 checkbox combinations, length limits, category exclusions,
+masking, invalidation and simulated copy behavior. Without PyQt6, only the
+standard-library tests run. The capture tool refreshes the four screenshots
+without copying or saving any password.
 
-```bash
-# Install development dependencies
-pip install -r requirements.txt
-
-# Run tests (if available)
-pytest
-
-# Run the application
-python main.py
-```
-
-## 💡 Tips & Best Practices
-
-- **Default length of 16+ characters** provides excellent security
-- **Include all character types** for maximum password strength
-- Use **Custom Instructions mode** when websites have strict requirements
-- The app runs **completely offline** - no data is sent anywhere
-- All passwords are generated using **cryptographically secure** random functions
-
-## 🐛 Troubleshooting
-
-### App won't open from Start Menu
-```bash
-# Reinstall dependencies and recreate shortcut
-setup.bat
-```
-
-### Import errors
-```bash
-# Reinstall dependencies
-pip install -r requirements.txt --force-reinstall
-```
-
-### Shortcut not appearing in Start Menu
-```bash
-# Run as administrator
-Right-click create_shortcut.bat → "Run as administrator"
-```
-
-## 📝 License
-
-Free to use and modify for personal and commercial purposes.
-
-## 🤝 Contributing
-
-Contributions are welcome! Feel free to:
-- Report bugs
-- Suggest new features
-- Submit pull requests
-
-## 🔗 Links
-
-- **Issues**: Report bugs or request features
-- **Discussions**: Ask questions or share ideas
-
----
-
-**Made with 🔒 for secure password generation**
+[MIT license](LICENSE)
